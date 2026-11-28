@@ -82,6 +82,115 @@
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   enhance();
 
+  // ---------- Pages publiques (client, connexion, confirmation, services) ----------
+
+  // Bouton d’envoi occupé : indicateur pendant que l’application traite la demande.
+  //   L’application désactive déjà le bouton ; on l’annonce (aria-busy) jusqu’à sa réactivation.
+  document.addEventListener('submit', event => {
+    const button = event.submitter || event.target.querySelector?.('button[type=submit]');
+    if (!button) return;
+    let frames = 0;
+    const watch = () => {
+      if (button.disabled) { button.setAttribute('aria-busy', 'true'); requestAnimationFrame(watch); return; }
+      if (button.hasAttribute('aria-busy')) { button.removeAttribute('aria-busy'); return; }
+      if (++frames < 10) requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  }, true);
+
+  // Bouton « Retour » flottant : se retire en défilant vers le bas, revient en remontant.
+  let lastY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY, back = document.querySelector('.client-context-back.is-floating');
+    if (back && Math.abs(y - lastY) > 6) back.classList.toggle('fp-tucked', y > lastY && y > 160);
+    lastY = y;
+  }, { passive: true });
+
+  if (root.classList.contains('fp-client')) {
+    // Repère « ✓ n dans la demande » sur les cartes du catalogue déjà choisies.
+    const markSelected = () => {
+      const chosen = new Map([...document.querySelectorAll('#clientMaterialChoice .choice-row')].map(row => [row.querySelector('.choice-name')?.textContent.trim(), row.querySelector('.choice-count')?.textContent.trim()]));
+      document.querySelectorAll('#materiel .catalog-item').forEach(card => {
+        const name = card.querySelector('b')?.textContent.trim(), count = chosen.get(name), add = card.querySelector('.catalog-add');
+        card.classList.toggle('fp-selected', Boolean(count));
+        if (count) card.dataset.fpCount = `✓ ${count} dans la demande`; else delete card.dataset.fpCount;
+        if (add && !add.disabled) {
+          if (count) add.setAttribute('aria-label', `Ajouter encore ${name} (${count} déjà dans la demande)`);
+          else add.removeAttribute('aria-label');
+        }
+      });
+    };
+    // Catalogue sans résultat : message adapté (recherche ou catalogue vide) et actions utiles.
+    const improveEmptyCatalog = () => {
+      const empty = document.querySelector('#materiel .catalog-empty');
+      if (!empty || empty.dataset.fpDone) return;
+      empty.dataset.fpDone = '1';
+      empty.setAttribute('role', 'status');
+      const search = document.getElementById('catalog-search');
+      const filter = document.querySelector('.catalog-filters button.active')?.dataset.category || 'Tous';
+      const actions = document.createElement('div');
+      actions.className = 'fp-empty-actions';
+      if (search?.value.trim() || filter !== 'Tous') {
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.textContent = 'Voir tout le matériel';
+        reset.onclick = () => {
+          if (search) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
+          document.querySelector('.catalog-filters button[data-category="Tous"]')?.click();
+          search?.focus();
+        };
+        actions.append(reset);
+      } else {
+        empty.textContent = 'Le catalogue est en cours de mise à jour. Décrivez votre besoin dans la demande de réservation ou appelez-nous.';
+      }
+      const call = document.createElement('a');
+      call.href = 'tel:+221772875252';
+      call.textContent = '📞 77 287 52 52';
+      actions.append(call);
+      empty.append(actions);
+    };
+    // Formulaire de réservation : message lisible quand des champs obligatoires manquent.
+    const bookingForm = document.getElementById('booking-form'), formMessage = document.getElementById('form-message');
+    bookingForm?.addEventListener('invalid', () => {
+      if (formMessage && !formMessage.textContent.trim()) {
+        formMessage.className = 'message error';
+        formMessage.textContent = 'Complétez les champs obligatoires signalés par *, puis renvoyez la demande.';
+      }
+    }, true);
+    bookingForm?.addEventListener('input', () => {
+      if (formMessage?.textContent.startsWith('Complétez les champs obligatoires')) { formMessage.textContent = ''; formMessage.className = 'message'; }
+    });
+    // Succès : le message de confirmation est amené à l’écran.
+    if (formMessage) new MutationObserver(() => {
+      if (formMessage.classList.contains('success')) formMessage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }).observe(formMessage, { attributes: true, attributeFilter: ['class'] });
+    // Espace client : écrans vides, chargement, erreur avec « Réessayer ».
+    const improvePortal = () => {
+      document.querySelectorAll('#portal-content p.sub:not([data-fp])').forEach(note => {
+        note.dataset.fp = '1';
+        const text = note.textContent.trim();
+        if (/^Aucun/.test(text)) note.classList.add('fp-empty-note');
+        if (/^Chargement/.test(text)) { note.classList.add('fp-loading-note'); note.setAttribute('role', 'status'); }
+      });
+      const message = document.getElementById('portal-message');
+      if (message?.classList.contains('error') && /Impossible de charger votre espace/.test(message.textContent) && !message.querySelector('.fp-retry')) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'fp-retry';
+        retry.textContent = 'Réessayer';
+        retry.onclick = () => { if (typeof window.loadPortal === 'function') { message.textContent = ''; message.className = 'message'; window.loadPortal(); } };
+        message.append(retry);
+        message.setAttribute('role', 'alert');
+        message.scrollIntoView({ block: 'center' });
+      }
+    };
+    const clientPass = () => { try { markSelected(); improveEmptyCatalog(); improvePortal(); } catch (error) { console.warn('FAMpro UX', error); } };
+    let clientPending = false;
+    new MutationObserver(() => { if (clientPending) return; clientPending = true; requestAnimationFrame(() => { clientPending = false; clientPass(); }); })
+      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+    clientPass();
+  }
+
   if (!isAdmin) return;
 
   // 6. Administration : page courante annoncée (aria-current) dans les menus.
