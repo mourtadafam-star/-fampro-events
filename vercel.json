@@ -20,6 +20,10 @@
           "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
         },
         {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://paegdthtusbwxuarhacb.supabase.co; connect-src 'self' https://paegdthtusbwxuarhacb.supabase.co wss://paegdthtusbwxuarhacb.supabase.co https://cdn.jsdelivr.net; font-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        },
+        {
           "key": "X-Frame-Options",
           "value": "SAMEORIGIN"
         },

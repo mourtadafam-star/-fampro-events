@@ -1,23 +1,24 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" class="fp fp-login">
 <head><link rel="icon" type="image/png" href="092508DF-3780-43EC-8976-384F9EF65BE0.png"><meta name="robots" content="noindex,follow">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#b30712">
+  <meta name="theme-color" content="#a50612">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="092508DF-3780-43EC-8976-384F9EF65BE0.png">
   <title>Connexion | FAMpro Évents</title>
   <style>
-    :root{--blue:#1677c8;--ink:#102a43;--muted:#627d98;--line:#d9e2ec}
-    *{box-sizing:border-box} body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(135deg,#e8f3fc,#f5f8fb)}
-    main{width:min(100%,420px);padding:34px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 45px #102a4320}
-    .brand{margin:0;color:var(--ink);font-size:26px;font-weight:800} h1{margin:28px 0 8px;font-size:22px} p{color:var(--muted);margin:0 0 24px} label{display:block;margin-bottom:8px;font-weight:650} input,button{width:100%;border-radius:10px;font:inherit} input{padding:12px 13px;border:1px solid #bcccdc} button{margin-top:16px;padding:13px;border:0;background:var(--blue);color:#fff;font-weight:750;cursor:pointer} button:disabled{opacity:.65;cursor:wait} #message{min-height:24px;margin:16px 0 0;font-size:14px}.success{color:#137333}.error{color:#b42318}.note{margin-top:20px;font-size:13px}
+    :root{--blue:#a50612;--ink:#1b1c1f;--muted:#5c6068;--line:#e6dfe0}
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(160deg,#5c0008 0,#a60713 34%,#f7f6f6 34%)}
+    main{width:min(100%,420px);padding:34px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 60px #3c030830}
+    .brand{display:flex;align-items:center;gap:12px;margin:0;color:var(--ink);font-size:24px;font-weight:850}.brand img{width:52px;height:52px;object-fit:contain;border-radius:13px;background:#fff;border:1px solid var(--line)}.brand small{display:block;color:var(--muted);font-size:12px;font-weight:650} h1{margin:28px 0 8px;font-size:22px} p{color:var(--muted);margin:0 0 24px} label{display:block;margin-bottom:8px;font-weight:650} input,button{width:100%;border-radius:10px;font:inherit} input{padding:12px 13px;border:1px solid #bcccdc} button{margin-top:16px;padding:13px;border:0;background:var(--blue);color:#fff;font-weight:750;cursor:pointer} button:disabled{opacity:.65;cursor:wait} #message{min-height:24px;margin:16px 0 0;font-size:14px}.success{color:#137333}.error{color:#b42318}.note{margin-top:20px;font-size:13px}
   </style>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://paegdthtusbwxuarhacb.supabase.co" crossorigin><link id="fp-design" rel="stylesheet" href="fampro-design.css?v=1">
 </head>
 <body>
   <main>
-    <p class="brand">FAMpro Évents</p>
+    <p class="brand"><img src="092508DF-3780-43EC-8976-384F9EF65BE0.png" alt="" width="52" height="52"><span>FAMpro Évents<small>Espace administrateur</small></span></p>
     <h1>Connexion sécurisée</h1>
     <p>Entrez votre adresse e-mail et votre mot de passe pour accéder à FAMpro Évents.</p>
     <form id="login-form">
@@ -37,7 +38,7 @@
       <p id="code-message" role="status" aria-live="polite"></p>
     </form>
     <p class="note">Les données clients restent privées et ne sont chargées qu’après connexion.</p>
-    <p class="note"><a href="client.html" style="color:#1677c8;font-weight:750">Vous êtes client ? Découvrez nos services et faites une demande de réservation.</a></p>
+    <p class="note"><a href="client.html" style="color:var(--blue);font-weight:750">Vous êtes client ? Découvrez nos services et faites une demande de réservation.</a></p>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js" integrity="sha384-JBR+x8blGwjDRO63aHCGiZMD4VNiTR4ZUGA+N6ZKLf3zNt1fK8IBpcgPaMrxqWBp" crossorigin="anonymous"></script>
   <script src="admin-mfa.js?v=159"></script>
@@ -126,5 +127,6 @@
       initializeAuth();
     })();
   </script>
+<script src="fampro-ux.js?v=1"></script>
 </body>
 </html>

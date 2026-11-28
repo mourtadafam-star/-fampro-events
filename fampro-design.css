@@ -1,0 +1,283 @@
+/*
+  FAMpro Évents — couche de design commune (modernisation, novembre 2026)
+  ---------------------------------------------------------------------
+  Chargée par client.html, index.html (administration), login.html, confirmation-client.html
+  et les pages de services. Elle se pose PAR-DESSUS les styles existants sans les supprimer :
+  fampro-ux.js la garde en dernière position dans <head>, donc elle l’emporte à spécificité égale.
+  Identité : rouge et blanc uniquement (logo officiel inchangé), gris neutres pour le texte.
+  Portée : .fp-client / .fp-admin / .fp-login / .fp-confirm sont posées sur <html> par chaque page.
+*/
+
+/* ---------- 1. Jetons de design ---------- */
+:root {
+  --fp-red: #a50612;
+  --fp-red-600: #8d0510;
+  --fp-red-700: #6e030c;
+  --fp-red-50: #fff5f6;
+  --fp-red-100: #fde7e9;
+  --fp-red-200: #f6c6cb;
+  --fp-ink: #1b1c1f;
+  --fp-muted: #5c6068;          /* ≥ 4,5:1 sur blanc et sur #f6f7f8 */
+  --fp-line: #e4e1e2;
+  --fp-bg: #f7f6f6;
+  --fp-surface: #fff;
+  --fp-success: #0f6b3b;
+  --fp-success-bg: #e5f5ec;
+  --fp-warn: #8a4700;
+  --fp-warn-bg: #fff0db;
+  --fp-radius: 16px;
+  --fp-radius-sm: 11px;
+  --fp-shadow: 0 1px 2px #1b1c1f0d, 0 6px 20px #1b1c1f0f;
+  --fp-shadow-lg: 0 20px 50px #3c030824;
+  --fp-ease: cubic-bezier(.2, .7, .2, 1);
+  --fp-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  accent-color: var(--fp-red);
+  color-scheme: light;
+}
+
+/* Les anciennes variables pointent vers les nouveaux jetons (contraste corrigé). */
+.fp-client { --red: var(--fp-red); --muted: var(--fp-muted); --line: #ebe4e5; }
+.fp-admin { --red: var(--fp-red); --muted: var(--fp-muted); --orange: #9a5000; --line: #e6e6e9; }
+
+/* ---------- 2. Base commune ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3, .title { text-wrap: balance; }
+p, li, .meta, .small { text-wrap: pretty; }
+::selection { background: var(--fp-red-100); color: var(--fp-red-700); }
+img { max-width: 100%; }
+
+/* Focus clavier visible partout (WCAG 2.4.7), blanc sur les fonds rouges. */
+:where(a, button, input, select, textarea, summary, [tabindex], [role="button"]):focus-visible {
+  outline: 3px solid var(--fp-red);
+  outline-offset: 2px;
+}
+:where(.hero, header, .desktop-menu, nav, .publicite-card, .portal-wrap, .client-quick-bar) :focus-visible {
+  outline-color: #fff;
+}
+.fp-admin nav button.active:focus-visible { outline-color: #fff; }
+
+/* Le rendu des textes saisis ne doit jamais tomber sur une police à chasse fixe. */
+input, select, textarea, button { font-family: inherit; }
+textarea { font: inherit; line-height: 1.45; }
+::placeholder { color: #7c8088; opacity: 1; }
+
+/* Champs : focus net, erreurs visibles seulement après interaction. */
+:where(.fp-client, .fp-admin, .fp-login, .fp-confirm) :where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) {
+  transition: border-color .15s, box-shadow .15s;
+}
+:where(.fp-client, .fp-admin, .fp-login, .fp-confirm) :where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--fp-red);
+  box-shadow: 0 0 0 3px #a5061229;
+}
+:where(.fp-client, .fp-admin, .fp-login, .fp-confirm) :where(input, select, textarea):user-invalid {
+  border-color: #b3261e;
+  box-shadow: 0 0 0 3px #b3261e1f;
+}
+input[type=file] { font-size: 14px; color: var(--fp-muted); max-width: 100%; }
+input[type=file]::file-selector-button {
+  margin-right: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--fp-red-200);
+  border-radius: 9px;
+  background: var(--fp-red-50);
+  color: var(--fp-red);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+/* Boutons : retours visuels cohérents. */
+:where(.btn, button) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.btn { transition: background-color .15s, box-shadow .15s, transform .12s var(--fp-ease), filter .15s; }
+.btn:hover { filter: brightness(1.07); }
+.btn:active { transform: translateY(1px); }
+:where(button, .btn):disabled { opacity: .6; cursor: not-allowed; filter: none; transform: none; }
+:where(button, .btn)[aria-busy="true"] { cursor: progress; }
+a.btn { text-decoration: none; }
+
+/* Animations réduites si l’utilisateur le demande (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Squelette de chargement réutilisable. */
+@keyframes fp-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.fp-skeleton {
+  display: block;
+  min-height: 64px;
+  border-radius: var(--fp-radius-sm);
+  background: linear-gradient(90deg, #efeded 0, #f8f7f7 40%, #efeded 80%) 0 0 / 200% 100%;
+  animation: fp-shimmer 1.4s linear infinite;
+}
+
+/* Écran vide : message centré, discret mais lisible. */
+.fp-empty-icon {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--fp-red-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a50612' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13h4l2 3h6l2-3h4'/%3E%3Cpath d='M5 13 7 5h10l2 8v6H5z'/%3E%3C/svg%3E") center / 22px no-repeat;
+}
+
+/* ---------- 3. Site client ---------- */
+.fp-client body { background: #faf8f8; }
+.fp-client .hero h1 { letter-spacing: -.02em; }
+.fp-client .btn { border-radius: 12px; }
+.fp-client .btn:not(.white, .outline) { box-shadow: 0 6px 16px #a5061226; }
+.fp-client .btn.white { box-shadow: 0 8px 22px #2a00052e; }
+.fp-client .btn.outline:hover { background: #ffffff1a; filter: none; }
+.fp-client .service { transition: transform .2s var(--fp-ease), box-shadow .2s var(--fp-ease); }
+@media (hover: hover) {
+  .fp-client .service:hover { transform: translateY(-3px); box-shadow: 0 18px 36px #3c03081f; }
+}
+.fp-client .service a { color: var(--fp-red); font-weight: 750; }
+.fp-client .service a u { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.fp-client .form { border-radius: 20px; }
+.fp-client .form input, .fp-client .form select, .fp-client .form textarea { min-height: 46px; border-color: #d9cfd0; }
+.fp-client .form textarea { min-height: 96px; }
+.fp-client .form label { color: #2a2c30; }
+/* Bouton « Ajouter à ma demande » : cible tactile de 40 px minimum (WCAG 2.5.8). */
+.fp-client .catalog-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.fp-client .catalog-add:hover:not(:disabled) { background: var(--fp-red-50); }
+.fp-client .catalog-item { transition: box-shadow .2s var(--fp-ease); }
+.fp-client .catalog-item img { background: #f6f1f1; }
+.fp-client .client-faq summary { min-height: 44px; }
+.fp-client .footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.fp-client .message.error { color: #b3261e; }
+/* Pot de miel anti-robots : jamais visible ni annoncé. */
+.fp-client input[name="website"][tabindex="-1"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  opacity: 0 !important;
+}
+
+/* ---------- 4. Connexion administration ---------- */
+.fp-login {
+  --blue: var(--fp-red);
+  --ink: var(--fp-ink);
+  --muted: var(--fp-muted);
+  --line: #e6dfe0;
+}
+
+/* ---------- 5. Page « Vérifiez votre e-mail » ---------- */
+.fp-confirm header { position: relative; }
+.fp-confirm header .client-context-back { position: absolute; top: 16px; left: 16px; min-height: 40px; padding: 8px 12px; box-shadow: none; }
+.fp-confirm .client-context-back.is-floating { position: fixed; }
+
+/* ---------- 6. Administration ---------- */
+.fp-admin body { background: var(--fp-bg); }
+.fp-admin .card { border-color: #ecebee; box-shadow: var(--fp-shadow); }
+.fp-admin .card.click { transition: box-shadow .18s var(--fp-ease), transform .18s var(--fp-ease), border-color .18s; cursor: pointer; }
+@media (hover: hover) {
+  .fp-admin .card.click:hover { box-shadow: 0 10px 28px #1b1c1f17; border-color: #e2dfe1; }
+}
+.fp-admin .title { letter-spacing: -.02em; }
+.fp-admin .btn { border-radius: 11px; }
+.fp-admin .btn.small { min-height: 36px; }
+.fp-admin .btn.secondary { background: #f0eff1; color: var(--fp-ink); }
+.fp-admin .btn.secondary:hover { background: #e7e5e8; filter: none; }
+.fp-admin a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.fp-admin .search, .fp-admin main input:not([type=checkbox], [type=radio], [type=file]), .fp-admin main select { min-height: 44px; border-color: #dfdde0; }
+.fp-admin main textarea { width: 100%; min-height: 88px; padding: 11px; border: 1px solid #dfdde0; border-radius: 10px; background: #fff; }
+.fp-admin main label { font-weight: 750; font-size: 13px; color: #2b2d31; }
+
+/* Action destructive : jamais présentée comme l’action principale. */
+.fp-admin button[onclick^="deleteReservation"] {
+  background: #fff !important;
+  color: #a10e19 !important;
+  border: 1px solid #ebc1c5 !important;
+  box-shadow: none !important;
+}
+.fp-admin button[onclick^="deleteReservation"]:hover { background: #fff1f2 !important; }
+
+/* Pastilles de statut lisibles (contraste ≥ 4,5:1). */
+.fp-admin .badge { color: #7a4100; background: #fff0db; }
+.fp-admin .badge.green { color: #0c5d32; background: #e3f4ea; }
+.fp-admin .badge.grey { color: #4b5058; background: #eceef1; }
+
+/* Onglets de filtre : cible confortable, état actif clair. */
+.fp-admin .tabs { scrollbar-width: none; padding-bottom: 2px; }
+.fp-admin .tabs::-webkit-scrollbar { display: none; }
+.fp-admin .tabs button { min-height: 36px; padding: 8px 12px; color: #43464c; cursor: pointer; transition: background-color .15s, color .15s; }
+.fp-admin .tabs button.active { color: #fff; }
+
+/* En-tête mobile : une seule rangée (actualiser à droite, déconnexion dans le menu ☰). */
+@media (max-width: 759px) {
+  .fp-admin .head > div:not(.brand):has(> .icon) { display: none; }
+  .fp-admin nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .fp-admin nav button { min-height: 48px; cursor: pointer; }
+  .fp-admin nav button[aria-current="page"] { font-weight: 800; }
+}
+
+/* Menu latéral (ordinateur) : page active mise en évidence, survol doux. */
+.fp-admin .desktop-menu button { transition: background-color .15s; cursor: pointer; }
+.fp-admin .desktop-menu button:hover { background: #ffffff1c; }
+.fp-admin .desktop-menu button[aria-current="page"] { background: #ffffff2b; box-shadow: inset 3px 0 0 #fff; }
+
+/* Cartes-liens de « Plus » : même apparence que les autres cartes. */
+.fp-admin #more a { color: inherit; text-decoration: none; }
+.fp-admin #more a .small, .fp-admin #more a span { text-decoration: none; }
+
+/* Calendrier : mois lisible, aujourd’hui et dates réservées bien distincts. */
+.fp-admin .planning-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.fp-admin #calendarTitle { flex: 1; text-align: center; text-transform: capitalize; font-size: 17px; }
+.fp-admin .calendar-day { transition: border-color .15s, box-shadow .15s; }
+.fp-admin button.calendar-day { cursor: pointer; }
+.fp-admin button.calendar-day:hover { border-color: var(--fp-red-200); }
+.fp-admin .calendar-day.today { box-shadow: inset 0 0 0 1px var(--fp-red); }
+.fp-admin .calendar-day.booked { background: var(--fp-red-50); border-color: var(--fp-red-200); }
+
+/* Tableaux éventuels (activité, comptes) : lisibles et défilables sur téléphone. */
+.fp-admin main table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.fp-admin main :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.fp-admin main th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--fp-muted); background: #faf9fa; }
+.fp-admin main tbody tr:hover { background: #fcfbfb; }
+
+/* Écran vide (« Aucune réservation », « Aucun client »…). */
+.fp-admin .empty { text-align: center; color: var(--fp-muted); padding: 26px 16px; border-style: dashed; box-shadow: none; }
+
+/* Premier chargement : squelettes au lieu de « Aucune réservation » ou de zéros trompeurs. */
+.fp-admin.fp-syncing main .empty { color: transparent; border-style: solid; border-color: transparent; background: linear-gradient(90deg, #efeded 0, #f8f7f7 40%, #efeded 80%) 0 0 / 200% 100%; animation: fp-shimmer 1.4s linear infinite; min-height: 72px; }
+.fp-admin.fp-syncing main .empty .fp-empty-icon { visibility: hidden; }
+.fp-admin.fp-syncing #home .metric strong { color: transparent; border-radius: 8px; background: linear-gradient(90deg, #efeded 0, #f8f7f7 40%, #efeded 80%) 0 0 / 200% 100%; animation: fp-shimmer 1.4s linear infinite; }
+
+/* Fenêtres (dialog) : fond assombri homogène. */
+dialog::backdrop { background: #1b0a0c99; }
+
+/* ---------- 7. Pages de services (référencement) ---------- */
+.fp-seo header nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 700; }
+.fp-seo header nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.fp-seo .btn { border-radius: 12px; font-weight: 750; box-shadow: 0 6px 16px #a5061226; transition: filter .15s, transform .12s; }
+.fp-seo .btn:hover { filter: brightness(1.07); }
+.fp-seo .note { border-radius: 0 12px 12px 0; box-shadow: var(--fp-shadow); }
+.fp-seo main a:not(.btn) { text-underline-offset: 3px; }
+.fp-seo .client-context-back.is-floating { top: auto; bottom: calc(env(safe-area-inset-bottom) + 14px); }
+
+/* Page « Plus » : le titre passe avant les raccourcis ajoutés en tête de section. */
+.fp-admin #more { display: flex; flex-direction: column; }
+.fp-admin #more > .title { order: -1; }
+
+/* Ordinateur : la colonne du menu reste rouge sur toute la hauteur, icônes alignées. */
+@media (min-width: 760px) {
+  .fp-admin .shell { background: linear-gradient(90deg, #a1060f 0 270px, #fff 270px); }
+  .fp-admin .desktop-menu button { display: flex; align-items: center; gap: 10px; text-align: left; }
+  .fp-admin .desktop-menu .fp-ico { display: inline-grid; place-items: center; flex: 0 0 22px; width: 22px; font-size: 15px; line-height: 1; }
+}
