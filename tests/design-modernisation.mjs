@@ -40,4 +40,14 @@ assert.match(worker, /client-auth-passwordless\.js\?v=158/);
 // Le script d’ergonomie n’écrit aucune donnée et n’appelle aucun service.
 assert.doesNotMatch(ux, /supabase|\.from\(|\.rpc\(|fetch\(|localStorage\.setItem/);
 
+// Parcours client : cartes choisies, catalogue vide, validation, envoi en cours, espace client.
+assert.match(ux, /dataset\.fpCount = `✓ \$\{count\} dans la demande`/);
+assert.match(ux, /Le catalogue est en cours de mise à jour/);
+assert.match(ux, /Complétez les champs obligatoires signalés par \*/);
+assert.match(ux, /setAttribute\('aria-busy', 'true'\)/);
+assert.match(ux, /retry\.textContent = 'Réessayer'/);
+assert.match(css, /\.fp-client \.top \.phone \{[^}]*min-height: 44px/);
+assert.match(css, /\.fp-client \.choice-step \{ min-width: 44px; min-height: 44px; \}/);
+assert.match(css, /#form-message, #portal-message\)\.message\.success/);
+
 console.log('Design et accessibilité : OK');
