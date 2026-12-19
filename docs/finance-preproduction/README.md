@@ -67,3 +67,22 @@ La recette TEST doit aussi couvrir session expirée, tentative de rejeu après t
 formulaire invalide, actualisation échouée, données malveillantes affichées comme texte,
 sélection événement/charges fixes et écran étroit. Pas de validation navigateur réelle
 dans cet environnement. L'interface n'est pas mise en production par ce commit.
+
+## Vérifications du 19 décembre 2026
+La recette PostgreSQL 17 sur données synthétiques GitHub Actions est réussie :
+https://github.com/mourtadafam-star/-fampro-events/actions/runs/50547044178 .
+Elle couvre la création, permissions, MFA simulé, rejeu et deux règlements
+concurrents. Elle ne remplace pas un test Supabase Auth/PostgREST réel.
+Le contrôle en lecture seule de production a confirmé le schéma cible absent,
+les RPC nouvelles absentes, RLS reservations/staff_accounts activées, un compte
+propriétaire actif et aucun facteur MFA vérifié. Branche Supabase refusée
+(offre Pro nécessaire). Ne pas appliquer avant confirmation d'une sauvegarde
+restaurable et activation MFA par le propriétaire.
+L'option de configuration MFA dans Paramètres ne crée pas automatiquement de
+facteur ; le propriétaire doit choisir la configuration, scanner le QR et
+confirmer le code. Le portail client est inchangé.
+La consolidation candidate distingue flux de caisse des journaux, charges fixes,
+contribution directe par événement et dépenses constatées. Les écarts historiques
+empêchent l'affichage d'un flux net fiable ; les remboursements et justificatifs
+téléversés ne sont pas encore raccordés. Les sources legacy et dépenses sont lues
+séparément, pas dans une clôture atomique.
