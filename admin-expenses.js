@@ -31,12 +31,17 @@
  <button class="btn" type="submit">Enregistrer le règlement</button>
  </form>
  <h3 class="section">Journal des dépenses</h3><div data-list></div>
+ <h3 class="section">Trésorerie et contribution directe</h3>
+ <form data-consolidate class="form-grid"><label>Du<input type="date" name="from"></label>
+ <label>Au<input type="date" name="to"></label><button class="btn" type="submit">Calculer le bilan</button></form>
+ <p data-consolidation-status class="small" role="status"></p><div data-consolidation></div>
  </div>`;
  target.append(panel);
  const status=panel.querySelector('[role=status]'),content=panel.querySelector('[data-content]');
  const create=panel.querySelector('[data-expense]'),pay=panel.querySelector('[data-payment]');
  const refreshButton=panel.querySelector('[data-refresh]');
  let api,snapshot,epoch=0,busy=false;
+ const consolidation=panel.querySelector('[data-consolidation]'),consolidationStatus=panel.querySelector('[data-consolidation-status]');
  // Keys retained on ambiguous response; a changed form cannot accidentally repeat the mutation.
  const pending=new Map();
  const categoryLabels={transport:'Transport',personnel:'Personnel',location:'Location',achats:'Achats',maintenance:'Maintenance',communication:'Communication',charges_fixes:'Charges fixes',autre:'Autre'};
@@ -45,7 +50,7 @@
  function node(tag,txt,cls){const n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;return n;}
  function addOption(select,value,label){const o=node('option',label);o.value=value;select.append(o);}
  function lock(value){busy=value;panel.querySelectorAll('button').forEach(b=>b.disabled=value);}
- function clear(){epoch++;snapshot=null;content.hidden=true;panel.querySelector('[data-list]').replaceChildren();panel.querySelector('[data-totals]').replaceChildren();pay.elements.expenseId.replaceChildren();create.elements.eventId.replaceChildren();create.reset();pay.reset();pending.clear();}
+ function clear(){epoch++;snapshot=null;consolidation.replaceChildren();consolidationStatus.textContent='';content.hidden=true;panel.querySelector('[data-list]').replaceChildren();panel.querySelector('[data-totals]').replaceChildren();pay.elements.expenseId.replaceChildren();create.elements.eventId.replaceChildren();create.reset();pay.reset();pending.clear();}
  async function permitted(){
   if(new URLSearchParams(location.search).get('staffPreview')==='1')return false;
   const user=await supabaseClient.auth.getUser();
@@ -85,7 +90,7 @@
   if([...events.options].some(o=>o.value===eventChoice))events.value=eventChoice;
  }
  async function refresh(){
-  const token=epoch;content.hidden=true;snapshot=null;
+  const token=epoch;content.hidden=true;snapshot=null;consolidation.replaceChildren();consolidationStatus.textContent='';
   try{
    if(!await permitted())throw new Error('Compte administrateur avec MFA requis.');
    api||=await import('./src/domain/expenses.mjs');
@@ -131,6 +136,41 @@
   }}
   finally{if(token===epoch)lock(false);}
  }
+ // Fetch complete legacy rows separately, after the server-gated expense snapshot.
+ async function readComplete(table,columns){
+  const r=await supabaseClient.from(table).select(columns,{count:'exact'}).order('id').limit(1000);
+  if(r.error||!Array.isArray(r.data)||r.count!==r.data.length)throw new Error('Journal incomplet : aucun total partiel.');
+  return r.data;
+ }
+ panel.querySelector('[data-consolidate]').onsubmit=async e=>{
+  e.preventDefault();if(busy||!snapshot)return;
+  const period=Object.fromEntries(new FormData(e.currentTarget));
+  const token=epoch;lock(true);consolidation.replaceChildren();consolidationStatus.textContent='Calcul en cours…';
+  try{
+   if(!await permitted())throw new Error('MFA requis.');
+   const [mod,fresh,events,receipts]=await Promise.all([import('./src/domain/finance-consolidated.mjs'),rpc('fin_expenses_snapshot'),
+    readComplete('reservations','id,statut,date_evenement,montant_total,montant_paye'),
+    readComplete('paiements','id,reservation_id,montant,date_paiement,mode_paiement')]);
+   if(!fresh?.complete||token!==epoch||!await permitted())return;
+   if(token!==epoch)return;
+   const x=mod.consolidatedFinance(events,receipts,fresh.expenses,fresh.payments,period);
+   const cards=node('div','','reports');
+   for(const [label,value] of [['Encaissements enregistrés',x.revenue.receivedXof],['Décaissements enregistrés',x.costs.cashPaidXof],
+     ['Flux net enregistré',x.cashNetXof],['Charges générales constatées',x.fixed.recordedXof]]){
+    const c=node('div','','card');c.append(node('span',label,'small'),node('div',value===null?'À rapprocher':format(value),'number'));cards.append(c);
+   }
+   consolidation.append(cards);
+   for(const item of x.events){
+    const label=typeof data!=='undefined'&&Array.isArray(data.reservations)?data.reservations.find(r=>String(r.id)===item.eventId):null;
+    const c=node('div','','card');c.append(node('strong',label?[label.type_evenement,label.client_nom].filter(Boolean).join(' · '):item.eventId),
+     node('p',item.eventDate+' · Contrat '+format(item.contractXof)+' · Coûts directs '+format(item.directCostsXof)),
+     node('p','Contribution directe avant frais généraux : '+format(item.directContributionXof),'small'));consolidation.append(c);
+   }
+   consolidationStatus.textContent='Calcul sur les journaux disponibles : hors remboursements non intégrés, impôts et frais généraux non répartis. Les sources sont lues séparément ; ce n’est pas une clôture comptable.';
+  }catch(error){if(token===epoch)consolidationStatus.textContent=error.message||'Calcul indisponible.';}
+  finally{if(token===epoch)lock(false);}
+ };
+ panel.querySelector('[data-consolidate]').oninput=()=>{consolidation.replaceChildren();consolidationStatus.textContent='Actualisez le bilan.';};
  for(const [value,label] of Object.entries(categoryLabels))addOption(create.elements.category,value,label);
  for(const [value,label] of Object.entries(methodLabels))addOption(pay.elements.method,value,label);
  create.onsubmit=e=>{e.preventDefault();submit(create,'expense');};
