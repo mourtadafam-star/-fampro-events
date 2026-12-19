@@ -7,7 +7,7 @@ const commands = [
   ['tests/lint.mjs'],
   ['tests/design-modernisation.mjs'],
   ['tests/production-readiness.mjs'],
-  ['--test', 'tests/inventory.test.mjs', 'tests/quotes.test.mjs', 'tests/finance.test.mjs', 'tests/finance-report.test.mjs'],
+  ['--test', 'tests/inventory.test.mjs', 'tests/quotes.test.mjs', 'tests/finance.test.mjs', 'tests/finance-report.test.mjs', 'tests/expenses.test.mjs'],
 ];
 for (const args of commands) {
   console.log('\n> node ' + args.join(' '));
